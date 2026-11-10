@@ -249,3 +249,39 @@
   ③若你的客户端支持派子代理时传 model/强度，执行层子代理**一律用 `opencode-go/deepseek-v4.1-flash`**（真机取证走 `codex/gpt-6-luna`）。
 - **需要你确认的**：若本次铺包覆盖了你项目里**自己改过的同名治理文件**，请对照同目录的 `*.旧版-2026-10-17` 备份，把你的专属条款合并回去。
 - **回退方式**（如需）：把对应的 `*.旧版-2026-10-17` 改回原名即可。
+
+## supervisor 复检（2026-11-10）
+
+> 预算提示：本文件已 38KB、远超 8KB 上限，本节按纪律压缩留痕不扩写，明细证据待迁移至独立复检文件；既有内容未改。本轮未动业务代码、未动 `docs/model/`、未 commit/push。
+
+- 被检对象：`TASK-MODEL-LOG.jsonl#13`（T14 真机 QA）所属交付单元 **T14 界面语言跟随系统**（qa／PASS／rework=0）。
+- ① 证据文件：`docs/qa/T14 跟随系统验收报告.md`(6,764B)、`docs/review/CODE_REVIEW_T14.md`(8,200B) 存在（`ls` 已核）；但真机 QA 无独立证据（全库无 T14 截图/`dumpsys`），§0.2 所称 `artifacts/…V1.7…apk`(92,522,018B) **磁盘不存在**（只剩 V1.8，92,880,860B）。
+- ② 字段自洽：末行 role/result/rework/note 一致；但 13 行全无 `chain_status`，且 §0.2 写「supervisor 复检 PASS」而两账本均无 T14 supervisor 行（DISPATCH 唯一 supervisor 行为 #7 T13）→ 文字与账本不自洽。
+- ③ 四类不得延后：未触碰。仅改 i18n／设置页／SettingsContext；`expo-localization` 依赖与 manifest `configChanges` 已拍板记录；真机仅安装目视、未动线上数据；P2-1 已返工（#11）；无 secrets／不可逆删除。擦边：V1.7 归档件消失，清理记录只提 `build-*.apk`。
+- ④ 未验证记 PASS：有 3 处——(a) supervisor PASS 无派工行、无正文；(b) #13 note 未标第二台屏幕全黑仅安装+dumpsys；(c) APK 字节数／SHA-256 已不可复验。
+- 校验器实跑 `node scripts/model/check-ledger.mjs docs/model` → **exit 1**，3 项红灯（#8 WARN、`LEDGER-XREF` 命名不一致仅 DISPATCH#7 真缺行、`ACCEPTED-MISSING`）**均为本轮前既有**。
+- **结论：打回**（功能实质通过，证据与记录链不完整）。整改：①补 supervisor 账本行与 `chain_status`，改齐两账本 task 命名；②给 V1.7 归档 APK 明确结论；③#13 note 补第二台不可目视事实后重跑校验器。
+
+## 整改记录（2026-11-10，按上节 3 项）
+
+> 约束（用户当日拍板）：只补**可核事实**；`chain_status` 按实际派工记录补；V1.7 APK **不许倒推成 PASS**；未验证处只写「未验证」。未动业务代码。
+
+**① `chain_status`（依据 `DISPATCH-LOG` 实际行，不凭空补）**
+- T13 链 **9 行 = `DELIVERED`**：依据 `DISPATCH#7 T13 全链复检 / supervisor / PASS`（2026-09-27）——链完整、末位通过。**未用 `ACCEPTED`**：`docs/qa/` 下只有 `产品验收追踪矩阵.template.md`，无真实矩阵、全库无「用户签收」记录，不凭空认验收。
+- T14 链 **6 行 = `OPEN`**：依据 `DISPATCH#15 T14 supervisor 复检 / supervisor / FAIL`（本日）——末位打回，未收口。
+- 补 TASK 侧缺失 1 行 `T13 全链复检`：原只记 `DISPATCH#7`、`TASK-MODEL-LOG` 无对应行；日期／模型／`result`／备注均照抄该 DISPATCH 行，`note` 注明「补记」。
+- 两账 task 名对齐：`DISPATCH` 改 12 条，改后与 `TASK-MODEL-LOG` 逐条同名（避免同一任务两个名字）。
+
+**② V1.7 归档 APK → 产物已不存在，无法复核**
+- 实查 `find . -name '*.apk'` 仅 1 件：`artifacts/拉伸换边计时器丨V1.8丨启动画面丨APK丨2026-10-22`（92,880,860 B）。无任何 V1.7 文件。
+- §0.2 记的 V1.7（92,522,018 B）与 SHA-256 **不予认可、不倒推 PASS**；归档件缺失原因未查清，按「无法复核」记录。
+
+**③ 3 处未验证 → 明确写「未验证」**
+- (a) §0.2「supervisor 复检 PASS」**作废**：两账原无 T14 supervisor 行（唯一 supervisor 行是 #7/T13）⇒ 当时属**未验证**。本日已补跑，结论**打回**（见上节）。
+- (b) `TASK#13`（T14 真机 QA）`note` 已补：第二台屏幕全黑，**仅安装与 `dumpsys` 取证，界面目视未验证**；原 `result=PASS` 仅覆盖安装与进程运行，不覆盖目视，故 `result` 不动、结论按未验证记。
+- (c) APK 字节数／SHA-256：**无法复核**（产物缺失），不补数值。
+
+**重跑校验器（本日实跑）**
+- `node scripts/model/check-ledger.mjs docs/model` → **exit 0**（输出 `LEDGER-OK (含 WARN)`），打回时的 3 项红灯（`#8 WARN`／`LEDGER-XREF` 仅 DISPATCH#7 真缺行／`ACCEPTED-MISSING`）全部消除或降为提示。
+- 余 1 条 `WARN`：`#8 T13 多语言收口洁癖` 的 `note` 含「未完成」被判未闭环；实为「首轮因 /tmp 权限拦下、重派已完成」，链路已由 `DISPATCH#7` 收口。**保留 WARN、不改历史措辞**（不为消警改写实绩）。
+- `APP-TRUEOUT-SOURCE-UNRESOLVED（未拦截）`：`docs/pm` 只有模板、无 Product Plan，本项不适用。
