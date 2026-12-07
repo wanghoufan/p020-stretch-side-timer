@@ -22,7 +22,7 @@
 - 版本：**私用 1.9.0 / versionCode 7；公开 1.9.0 / versionCode 9**（`RNApp/app.json` 当前 9）。
 - 产物：私用 `artifacts/拉伸换边计时器丨V1.9丨音乐与重来丨APK丨2026-12-07.apk`（253 MB，含 46 首，本地/3 台设备）；公开 `artifacts/拉伸换边计时器丨V1.9丨公开版丨无46首丨APK丨2026-12-07.apk`（41.6 MB，4 首 CC BY，已上传蒲公英）。
 - 推送：2026-12-07 19:05–19:06 私用包 1.9.0/7 已覆盖安装 4 台（数据保留）；随后 Note 11 5G 升级为公开 1.9.0/9；见 `specs/009-背景音乐与重来/evidence/推送-V1.9.0-2026-12-07.md` 与 `公开版-V1.9.0-2026-12-07.md`。
-- 发布：GitHub `main` 未更新；蒲公英已更新为 **1.9.0 公开版** <https://www.pgyer.com/stretchsidetimer>。
+- 发布：GitHub `main` 已推送到 `0a3bf81`；蒲公英已更新为 **1.9.0 公开版** <https://www.pgyer.com/stretchsidetimer>。
 - 包名／签名：`com.stretch.sidetimer`；EAS 云端 keystore，覆盖安装（1.8.0 → 1.9.0 实测保留数据）。
 
 ## §2 功能目录（9 个）
@@ -66,6 +66,7 @@
 - 2026-12-07：沉淀 S1/S2 机制二并分发 12/12：`expo-private-asset-build-local-zh` 1.0.0、`android-multi-device-push-local-zh` 1.2.0；AGENTS §3.1 已加构建/推送前置门禁。
 - 2026-12-07：公开版 1.9.0/9（无 46 首、4 首 CC BY、mipmap PNG 图标）构建并上传蒲公英，页面回读 1.9.0。
 - 2026-12-07：公开版阶段复盘；S1 升级 1.1.0（公开/私用双构建 + 图标预检），12/12 分发；VERSION/台账仍未登记。
+- 2026-12-07：commit `0a3bf81` 已推送 `origin/main`（120 文件）；私用音频、APK、`.easignore`、AGENTS/agent.md 均未入库。
 
 ## §6 接续提示词
 
