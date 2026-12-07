@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Modal,
   Pressable,
@@ -35,6 +35,8 @@ import {
   useT,
 } from '../i18n';
 import { playBackground, playSound, stopBackground } from '../sounds/playSound';
+import { useMusic } from '../music/MusicContext';
+import { trackDisplayName } from '../music/musicTrack';
 import { useSettings } from '../store/SettingsContext';
 import { THEMES } from '../theme/themes';
 import { useTheme } from '../theme/useTheme';
@@ -130,6 +132,8 @@ function ModeCard({
 
 export default function SettingsScreen() {
   const { settings, update, modes, activeModeId, createMode, updateMode, deleteMode, setActiveMode, duplicateMode } = useSettings();
+  const { service: musicService } = useMusic();
+  useSyncExternalStore(musicService.subscribe, musicService.getVersion, musicService.getVersion);
   const theme = useTheme();
   const t = useT();
   const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -148,6 +152,39 @@ export default function SettingsScreen() {
     if (previewTimer.current) clearTimeout(previewTimer.current);
     previewTimer.current = setTimeout(stopBackground, durationMs);
   };
+
+  /** 选倒计时背景音时自动关掉音乐，保证两层声音互斥（spec 009） */
+  const chooseBackground = (id: BackgroundSoundId | 'off') => {
+    if (settings.musicEnabled) {
+      musicService.stop();
+      update('musicEnabled', false);
+    }
+    update('backgroundSound', id);
+    if (id === 'off') {
+      stopBackground();
+    } else {
+      previewBackground(id);
+    }
+  };
+
+  const enableMusic = () => {
+    update('backgroundSound', 'off');
+    stopBackground();
+    update('musicEnabled', true);
+  };
+
+  const disableMusic = () => {
+    musicService.stop();
+    update('musicEnabled', false);
+  };
+
+  const musicTrackLabel = !settings.musicEnabled
+    ? t('settings.musicOff')
+    : musicService.getCurrentTrack()
+      ? trackDisplayName(musicService.getCurrentTrack()!)
+      : musicService.isUnavailable()
+        ? t('settings.musicUnavailable')
+        : t('timer.musicNone');
 
   /** 模式名自动生成模板（spec F7）：中文「【总X 单Y 提Z—】」/ 英文「[TX SY AZ—]」，均由 i18n 提供 */
   const generateModeName = (s: ModeSettings): string => {
@@ -299,10 +336,7 @@ export default function SettingsScreen() {
             styles={styles}
             active={settings.backgroundSound === 'off'}
             label={t('settings.off')}
-            onPress={() => {
-              update('backgroundSound', 'off');
-              stopBackground();
-            }}
+            onPress={() => chooseBackground('off')}
           />
           {BACKGROUND_SOUNDS.filter((s) => s.group === 'ambient').map((s) => (
             <Chip
@@ -310,10 +344,7 @@ export default function SettingsScreen() {
               styles={styles}
               active={settings.backgroundSound === s.id}
               label={t(BACKGROUND_LABEL_KEY[s.id])}
-              onPress={() => {
-                update('backgroundSound', s.id as BackgroundSoundId);
-                previewBackground(s.id);
-              }}
+              onPress={() => chooseBackground(s.id as BackgroundSoundId)}
             />
           ))}
         </Group>
@@ -324,10 +355,7 @@ export default function SettingsScreen() {
             styles={styles}
             active={settings.backgroundSound === 'off'}
             label={t('settings.off')}
-            onPress={() => {
-              update('backgroundSound', 'off');
-              stopBackground();
-            }}
+            onPress={() => chooseBackground('off')}
           />
           {BACKGROUND_SOUNDS.filter((s) => s.group === 'music').map((s) => (
             <Chip
@@ -335,13 +363,49 @@ export default function SettingsScreen() {
               styles={styles}
               active={settings.backgroundSound === s.id}
               label={t(BACKGROUND_LABEL_KEY[s.id])}
-              onPress={() => {
-                update('backgroundSound', s.id as BackgroundSoundId);
-                previewBackground(s.id);
-              }}
+              onPress={() => chooseBackground(s.id as BackgroundSoundId)}
             />
           ))}
         </Group>
+
+        <View style={styles.group}>
+          <Text style={styles.groupTitle}>{t('settings.group.backgroundMusic')}</Text>
+          <View style={styles.chipsRow}>
+            <Chip
+              styles={styles}
+              active={settings.musicEnabled}
+              label={t('settings.musicOn')}
+              onPress={enableMusic}
+            />
+            <Chip
+              styles={styles}
+              active={!settings.musicEnabled}
+              label={t('settings.musicOff')}
+              onPress={disableMusic}
+            />
+          </View>
+          <Text style={styles.musicCurrent} numberOfLines={1}>
+            {musicTrackLabel}
+          </Text>
+          <View style={styles.sliderContainer}>
+            <Slider
+              style={styles.slider}
+              minimumValue={0}
+              maximumValue={100}
+              step={10}
+              value={Math.round(settings.musicVolume * 100)}
+              onValueChange={(v) => update('musicVolume', v / 100)}
+              disabled={!settings.musicEnabled}
+            />
+            <Text style={styles.sliderValue}>{Math.round(settings.musicVolume * 100)}%</Text>
+          </View>
+          <Text style={styles.sliderHint}>{t('settings.musicHint')}</Text>
+          {musicService.getTrackCount() > 0 && (
+            <Text style={styles.sliderHint}>
+              {t('settings.musicPlaylist', { count: musicService.getTrackCount() })}
+            </Text>
+          )}
+        </View>
 
         <Group title={t('settings.group.alertDuration')} styles={styles}>
           {ALERT_DURATION_OPTIONS.map((sec) => (
@@ -651,6 +715,7 @@ const makeStyles = (t: ReturnType<typeof useTheme>) =>
     chipText: { fontSize: 15, color: t.colors.onGhost, fontWeight: '600' },
     chipTextActive: { color: t.colors.onAccent },
     tip: { marginTop: 8, fontSize: 12, color: t.colors.textMuted, lineHeight: 18 },
+    musicCurrent: { marginTop: 8, fontSize: 13, color: t.colors.textMuted },
     attribution: { marginTop: 20, marginBottom: 12, fontSize: 10, color: t.colors.textMuted, lineHeight: 15 },
     sliderContainer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
     slider: { flex: 1, height: 30 },

@@ -18,7 +18,7 @@ export type Phase = 'idle' | 'running' | 'paused' | 'remind' | 'finished';
 export function useTimer() {
   const { settings } = useSettings();
   const { addRecord } = useHistory();
-  const { totalMinutes, perSideSeconds, alertDurationSec, soundId, backgroundSound, timeSpeed } = settings;
+  const { totalMinutes, perSideSeconds, alertDurationSec, soundId, backgroundSound, timeSpeed, musicEnabled } = settings;
 
   const totalSides = Math.round((totalMinutes * 60) / perSideSeconds);
 
@@ -122,14 +122,15 @@ export function useTimer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  // 倒计时背景音：running 时循环播放（非 off），其余状态停止
+  // 倒计时背景音：running 时循环播放（非 off），其余状态停止。
+  // 音乐开启时让位给背景音乐，避免两层循环叠音（spec 009）。
   useEffect(() => {
-    if (phase === 'running' && backgroundSound !== 'off') {
+    if (phase === 'running' && !musicEnabled && backgroundSound !== 'off') {
       playBackground(backgroundSound);
     } else {
       stopBackground();
     }
-  }, [phase, backgroundSound]);
+  }, [phase, backgroundSound, musicEnabled]);
 
   const start = () => {
     configRef.current = { perSideSeconds, totalSides };
@@ -163,6 +164,22 @@ export function useTimer() {
     changePhase('idle');
   };
 
+  /**
+   * 重来当前边（spec 009，B1）：
+   * 只把当前边的倒计时重置为满时长；边号、已完成段数、历史记录都不变。
+   * running 时继续跑；paused 时保持暂停（与 025 的「重来」一致）。
+   */
+  const restartSide = () => {
+    if (phase !== 'running' && phase !== 'paused') return;
+    const { perSideSeconds: cfgSide } = configRef.current;
+    setRemainingSec(cfgSide);
+    if (phase === 'paused') {
+      endAtRef.current = null;
+      return;
+    }
+    endAtRef.current = Date.now() + (cfgSide / timeSpeed) * 1000;
+  };
+
   /** 提前结束：已完成段数 >= 1 才写历史（spec F5） */
   const stop = () => {
     const completed = phase === 'remind' ? side : side - 1;
@@ -186,5 +203,6 @@ export function useTimer() {
     resume,
     stop,
     reset,
+    restartSide,
   };
 }

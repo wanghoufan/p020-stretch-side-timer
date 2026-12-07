@@ -10,6 +10,15 @@
         "buildType": "apk"
       }
     },
+    "public": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_MUSIC_LIBRARY": "public"
+      }
+    },
     "development": {
       "developmentClient": true,
       "distribution": "internal",

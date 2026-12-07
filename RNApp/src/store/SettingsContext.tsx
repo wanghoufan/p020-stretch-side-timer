@@ -17,6 +17,12 @@ export interface Settings {
   timeSpeed: number;
   /** 界面语言（spec F8，全局偏好，不进模式快照）；存量数据缺此字段时回落 'system'（跟随系统） */
   language: LanguageCode;
+  /** 背景音乐开关（spec 009，全局偏好，不进模式快照）；默认关闭，避免升级后突然出声 */
+  musicEnabled: boolean;
+  /** 背景音乐音量 0..1（spec 009） */
+  musicVolume: number;
+  /** 上次听到的曲目 id（spec 009，全局偏好）；缺省 null 时从第一首开始 */
+  musicLastTrackId: string | null;
 }
 
 const SETTINGS_KEY = '@stretch/settings';
@@ -33,6 +39,9 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'default' as ThemeId,
   timeSpeed: 1,
   language: 'system',
+  musicEnabled: false,
+  musicVolume: 0.5,
+  musicLastTrackId: null,
 };
 
 interface SettingsContextValue {
@@ -70,13 +79,17 @@ function settingsToModeSettings(s: Settings): ModeSettings {
 
 /**
  * 模式快照 → settings。
- * 模式不含 language，故必须显式带上当前语言，避免启用模式时把语言打回默认值。
+ * 模式不含 language 与音乐偏好（都是全局偏好），故必须显式带上当前值，
+ * 避免启用模式时把界面语言或音乐开关打回默认。
  */
-function modeSettingsToSettings(m: ModeSettings, language: LanguageCode): Settings {
+function modeSettingsToSettings(m: ModeSettings, current: Settings): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...m,
-    language,
+    language: current.language,
+    musicEnabled: current.musicEnabled,
+    musicVolume: current.musicVolume,
+    musicLastTrackId: current.musicLastTrackId,
   };
 }
 
@@ -172,8 +185,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(ACTIVE_MODE_KEY, id).catch(() => undefined);
       const mode = modes.find((m) => m.id === id);
       if (mode) {
-        // 模式快照无 language，带上当前语言，避免切模式把界面语言打回默认
-        setSettings(modeSettingsToSettings(mode.settings, settings.language));
+        // 模式快照无 language / 音乐偏好，带上当前全局值，避免切模式把它们打回默认
+        setSettings(modeSettingsToSettings(mode.settings, settings));
       }
     }
   };

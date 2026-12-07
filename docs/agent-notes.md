@@ -8,6 +8,9 @@
 - **启动画面尺寸口径（T15 P1）**：Android 12+ splash 图标画布 **288dp、可见区只有中间约 192dp 圆**，插件按 `canvasSize = 288 * density` 合成，`imageWidth` 是「图片在画布内的渲染宽度(dp)」。①`imageWidth` 要给 288，否则内容被二次缩小；②图内内容必须压在可见圆内（本项目取 bbox 对角线＝画布边长 64%，实测不裁）；③秒表徽章放画布角落会被圆切掉；④图源保持透明底、背景色交给 `backgroundColor`，避免方形色块边缘。
 - **`ANDROID_HOME` 与 `ANDROID_SDK_ROOT` 指向不同路径 ⇒ gradle 直接失败**：报「Several environment variables and/or system properties contain different paths to the SDK」。本机残留值为 `ANDROID_SDK_ROOT=$HOME/android-toolchain/sdk`（与 `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools` 不一致），构建前 `unset ANDROID_SDK_ROOT`（保留 README 里的 `ANDROID_HOME`）。
 - **`eas build --local` 每次都重跑 prebuild**：managed 工程（`/android` 在 `.gitignore` 里）照样重跑，手写 res 与本地直构副作用都靠不住；真源永远是 `app.json` ＋ config plugin。
+- **私用曲库进包要单独放行（2026-12-07）**：EAS 打包默认按 `.gitignore` 过滤，`RNApp/assets/music-private/` 会被排除，config plugin 在构建目录看到空目录。必须在**仓库根**放 `.easignore`（故意不排除 `music-private`），并把 `.easignore` 自身加入 `.gitignore`；只看 `assets/music-private` 存在不够，要检查构建目录 `res/raw/music_track_*.mp3` 数量。
+- **并行项目的 `pkill -f GradleDaemon` 会杀掉本项目构建**：071 等项目的构建脚本会在启动前清理 GradleDaemon，导致本项目 daemon 消失、`Gradle build failed with unknown error`。构建前确认其他项目不在清理窗口；使用独立 `GRADLE_USER_HOME`，并用 `plugins/withGradleMemory.js` 固定 `arm64-v8a`、4GiB 堆、`org.gradle.daemon=false`。不要用全局 `pkill` 清理别人的 daemon。
+- **`npx eas` 在本机不可用**：本机没有全局 `eas`，用 `npx --yes eas-cli@24.6.0`（与历史构建同版本），不要用 latest 以免引入新变量。
 - **`npx expo run:android` 不跑 prebuild**：不含 plugin 的 manifest 副作用（`configChanges`）与 `values-en`，不能拿它的包做验收。
 - **构建产物自检**：`aapt2 dump resources` 看 `() 中文 / (en) 英文`、`aapt dump badging` 看 `application-label-en`、`color/splashscreen_background`、`versionName`／`versionCode`。
 - **`unzip -l | grep values-en` 对 string 资源天然无效**：string 编译进 `resources.arsc`、res 路径被混淆，别拿它当判据。

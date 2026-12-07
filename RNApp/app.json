@@ -2,7 +2,7 @@
   "expo": {
     "name": "拉伸换边计时器",
     "slug": "stretch-side-timer",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "com.stretch.sidetimer",
-      "versionCode": 6,
+      "versionCode": 9,
       "adaptiveIcon": {
         "backgroundColor": "#FFD9C7",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -32,6 +32,9 @@
     "plugins": [
       "expo-audio",
       "./plugins/withAndroidAppLocales",
+      "./plugins/withPrivateMusic",
+      "./plugins/withAndroidLauncherIcons",
+      "./plugins/withGradleMemory",
       "expo-localization",
       [
         "expo-splash-screen",

@@ -15,7 +15,7 @@
 | 项 | 值 |
 |---|---|
 | 语言 / 框架 | TypeScript；React Native 0.86 / Expo 57 |
-| 构建命令 | `cd RNApp && unset ANDROID_SDK_ROOT && npx eas build --platform android --profile preview --local --non-interactive` |
+| 构建命令 | 私用：`cd RNApp && unset ANDROID_SDK_ROOT && npx --yes eas-cli@24.6.0 build --platform android --profile preview --local --non-interactive`；公开：`--profile public`（`EXPO_PUBLIC_MUSIC_LIBRARY=public`，无 46 首）。两者均需 `.easignore` 与 `NODE_USE_ENV_PROXY=1` |
 | 启动命令 | `cd RNApp && npx expo start`（Expo Go 真机联调见 `docs/agent-notes.md`） |
 | 测试命令 | `cd RNApp && npx tsc --noEmit`（lint / test 无脚本） |
 | 数据库 | 无；本地持久化用 AsyncStorage（`@stretch/settings` 等命名空间） |
@@ -35,14 +35,16 @@
 
 ## 3. 关键约定
 
-- **需求变更流程**：先改 `spec.md`，再同步 `plan.md`／`data-model.md`／`tasks.md`，并同步升版本号（四份文档同号）。
-- **版本真源＝`RNApp/app.json`**（`eas.json` 的 `appVersionSource: local`）：改版时 `version` 与 SDD 四份文档版本同步，`android.versionCode` **必须递增**。当前 **1.8.0 / versionCode 6**。判断「最新版」以 `app.json` 的 version ＋ `artifacts/` 归档 ＋ 真机 `dumpsys` 三处一致为准，不凭记忆的旧版本号。
+- **需求变更流程（SDD Lite）**：先改目标功能 `specs/NNN-名称/intent.md`（需求变化时）与 `spec.md`，再同步同目录 `plan.md`／`tasks.md`；版本号仍以 `RNApp/app.json` 为准，不再要求四份全局文档同号。根 `spec.md`／`plan.md`／`data-model.md`／`tasks.md` 为 ORCA 时期历史文档，不再作为现役。
+- **版本真源＝`RNApp/app.json`**（`eas.json` 的 `appVersionSource: local`）：改版时 `version` 与 SDD 四份文档版本同步，`android.versionCode` **必须递增**。当前 **1.9.0 / versionCode 9**（公开版 4 首 CC BY）；私用包 1.9.0 / 7 含 46 首。判断「最新版」以 `app.json` 的 version ＋ `artifacts/` 归档 ＋ 真机 `dumpsys` 三处一致为准，不凭记忆的旧版本号。
 - **签名**：沿用 EAS 云端 keystore（`Using remote Android credentials`）；三台真机均为覆盖安装、用户数据保留（重装不丢数据，但大版本升级前仍提醒用户备份）。
 - **`res/values-*` 不是真源**：真源是 `app.json` 的 `plugins` ＋ `plugins/withAndroidAppLocales.js`；手写 `android/app/src/main/res/...` 会被 `eas build --local` 重跑的 prebuild 冲掉。
 - **i18n 三层**：`strings.zh.ts` 定 `StringKey`；`strings.en.ts` 标 `Record<StringKey, string>`（漏翻即 tsc 报错）；`index.tsx` 出 `LANGUAGES`＋`I18nProvider`＋`useT()`。**加第三语言＝新建一个文件＋`LANGUAGES` 加一行**，页面代码零改动；桌面图标名要跟随则改 config plugin 的 locale 分支。
 - **语言持久化**：存 `@stretch/settings` 的 `language`，默认 `'system'`；`'system'` 为伪项，由 `resolveLanguage(code, systemLocaleTag)` 解析，未命中回落 `'zh'`；`language` **不进模式快照**。存量已存 `'zh'`/`'en'` 的用户升级后语言不变。
 - **主题**：四套（暖萌／科技／极简／杂志）；颜色一律走主题变量，组件内禁止写死。
 - **音频**：`configureAudioMode()` 设 `interruptionMode: 'duckOthers'`，提醒音申请音频焦点、播完释放；`backgroundSound` 是**单字段**（off／环境音／轻音乐），故任一组点「关闭」两组同时高亮（已与用户确认属预期）。
+- **背景音乐（spec 009）**：`RNApp/src/music/` 用 expo-audio `AudioPlaylist`（`loop:'all'`）；025 的 46 首私用曲库放 `RNApp/assets/music-private/`（git 忽略），由 `plugins/withPrivateMusic.js` 在 prebuild 后复制到 `res/raw`；缺曲库时回退 4 首 CC BY。私用包必须用本地 `.easignore`（放行 music-private）构建，不 commit/push/上传蒲公英。
+- **公开版**：`EXPO_PUBLIC_MUSIC_LIBRARY=public` 时 `MusicContext` 直接用 4 首 CC BY，`withPrivateMusic` 跳过复制；`plugins/withAndroidLauncherIcons.js` 补 5 档 mipmap PNG，`android.enableResourceOptimizations=false` 保留 `res/mipmap-*/ic_launcher.png` 路径，供蒲公英图标预检识别。
 - **锁屏计时**：用 `endAt` 绝对时间戳，回前台重新结算，不依赖定时器累计。
 - **署名**：4 首轻音乐来自 Incompetech（Kevin MacLeod），**CC BY 4.0，`MUSIC_ATTRIBUTION` 必须完整保留，增删曲目须同步更新**。
 - **启动画面**：`expo-splash-screen` 插件（`~57.0.9`），`app.json` 配 `imageWidth: 288`、`resizeMode: "contain"`、`backgroundColor: "#FFD9C7"`；Android 12+ 画布 288dp、可见区仅中间约 192dp 圆，图内内容 bbox 对角线取画布边长 64%（实测不裁切）。

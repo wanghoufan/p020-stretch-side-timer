@@ -42,7 +42,10 @@ docs/
 scripts/
 ├── model/check-ledger.mjs   # 账本校验（LEDGER-OK）
 └── decision/                # Decision Sidecar（advisory only）
-constitution.md  spec.md  plan.md  data-model.md  tasks.md   # SDD 五份文档（V1.8）
+specs/                        # SDD Lite 现役功能四文档（intent/spec/plan/tasks + evidence）
+.specify/memory/constitution.md   # 项目原则
+AGENTS.md                     # 唯一开工指引（公开仓本地治理，不入库）
+constitution.md  spec.md  plan.md  data-model.md  tasks.md   # ORCA 时期 SDD V1.8（历史，不再现役）
 经验一句话.md             # 经验沉淀
 第七周文稿/                # 课程讲义 + 本周作业说明（与 App 无关）
 ```
@@ -62,7 +65,7 @@ cd RNApp
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
-npx eas build --platform android --profile preview --local   # 本地产出 APK（非云端）
+npx --yes eas-cli@24.6.0 build --platform android --profile preview --local   # 本地产出 APK（非云端）
 ```
 - 版本号读 `app.json`（`eas.json` 的 `appVersionSource` 已设为 local）；发版须递增 `version` 与 `versionCode`。
 - 构建产物归档到 `artifacts/`，记录版本号与 SHA-256。
@@ -74,11 +77,15 @@ npx eas build --platform android --profile preview --local   # 本地产出 APK�
 
 ## 当前状态
 
+- 开发治理：SDD Lite V1.1，入口 [AGENTS.md](AGENTS.md)；功能与状态在 `specs/NNN-功能名称/`
+- **背景音乐（V1.9.0 私用包）**：025 风格音乐开关、当前曲名、上首/下首、音量，46 首本地私用曲库；音乐开启时倒计时背景音自动暂停
+- **当前边重来（V1.9.0）**：计时中/暂停时点「重来」，只把当前边倒计时回满，边号与已完成段数不变
 - 第一版全部功能已实现并通过 Android 真机验收；详细进展见 [docs/handoff/HANDOFF.md](docs/handoff/HANDOFF.md)
+- 公开版 V1.9.0/9（4 首 CC BY）已上传蒲公英；46 首私用版 1.9.0/7 仅本地/3 台设备，未上传。`VERSION.md` 仍指 1.8.0，1.9.0/9 尚未登记台账
 - **多主题风格**：4 套主题（暖萌/科技/极简/杂志），设置页可选，全局套用
 - **音效系统**：8 种换边音 + 9 种背景音（5 环境音 + 4 轻音乐，Incompetech CC BY 4.0 署名）
 - **界面多语言**：设置页「跟随系统 / 中文 / English」三项，「跟随系统」排第一且为新装默认；切换即时生效不重启；加新语言 = 新建 `src/i18n/strings.<code>.ts` + `LANGUAGES` 加一行，页面代码零改动；英文系统下桌面图标名为 `Stretch Timer`
 - **启动画面**：品牌化 splash（桃色 `#FFD9C7` 全屏 + 小狗吉祥物/秒表徽章），由 `expo-splash-screen` config plugin 在 prebuild 时从 `app.json` 生成；图源 `assets/splash-icon.png`（transparent，内容压在 Android 12+ 可见圆内）
-- **最新 APK：V1.8.0**（versionCode 6，本地构建，已推第一台红米真机）。归档与设备见 HANDOFF
+- **最新公开 APK：V1.9.0（versionCode 9，4 首 CC BY，41.6MB）**，已上传蒲公英；46 首私用曲库版为 V1.9.0（versionCode 7，253MB），仅本地/3 台设备
 - P2 锁屏计时精度：代码已实现（endAt 时间戳校正）
 - 运行与打包命令见上文；详细交接见 [docs/handoff/HANDOFF.md](docs/handoff/HANDOFF.md)
